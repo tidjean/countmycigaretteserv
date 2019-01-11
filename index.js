@@ -42,20 +42,46 @@ app.post('/sync/:id', function (req, res) {
         MongoClient.connect(url, { useNewUrlParser: true }, function (err, client) {
             const dbo = client.db(dbName);
             var query = { user_id: id };
+            console.log('start');
             dbo.collection("cigarette").find(query).toArray(function (err, result) {
                 if (err) throw err;
                 req.body[0].forEach(e => {
                     var test = true;
+
+                    if (typeof e.timestampDate == 'undefined' || e.timestampDate == null || e.timestampDate == '') {
+                        e.timestampDate = e.timestamp;
+                    }
+
+                    //put default status
+                    if (typeof e.status == 'undefined' || e.status == null) {
+                        e.status = 0;
+                    }
+
                     result.forEach(element => {
-                        if (e.timestamp == element.timestamp) {
+                        if (typeof element.timestampDate == 'undefined' || element.timestampDate == null || element.timestampDate == '') {
+                            element.timestampDate = element.timestamp;
+
+                            // update the entry
+                            dbo.collection("cigarette").update({ '_id': element._id }, { $set: { 'timestampDate': element.timestamp, 'status': 0 } });
+                        }
+
+                        if (e.timestampDate == element.timestampDate) {
                             test = false;
+
+                            if (element.status != e.status && e.status == 1) {
+                                dbo.collection("cigarette").update({ '_id': element._id }, { $set: { 'status': e.status } });
+                            }
                         }
                     });
+
                     if (test) {
                         entries.push({
                             user_id: id,
                             time: e.time,
-                            timestamp: e.timestamp
+                            timestamp: e.timestamp,
+                            email: e.email,
+                            timestampDate: e.timestampDate,
+                            status: e.status
                         });
                     }
                 });
@@ -68,6 +94,7 @@ app.post('/sync/:id', function (req, res) {
                 } else {
 
                 }
+                console.log('-------------');
                 res.send(entries);
             });
         });
