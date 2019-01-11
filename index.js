@@ -11,7 +11,9 @@ const app = express()
 
 app.use(bodyParser.urlencoded({ extended: true })); // to support JSON-encoded bodies
 
-app.get('/', (req, res) => res.send('Hello World!'))
+app.use(express.static('images'))
+app.use(express.static('launcher_files'))
+app.get('/', (req, res) => res.sendFile(__dirname + '/launcher.html'))
 
 //curl http://192.99.54.132:3000/sync/5555
 app.get('/sync/:id', function (req, res) {
